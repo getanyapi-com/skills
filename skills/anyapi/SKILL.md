@@ -207,16 +207,16 @@ Every price is in **USD**. Static discovery returns a nested `pricing` object. `
 
 **Quoting a price to a person.** **Per 1,000 is the standard AnyAPI quotes customers in**, because most of the catalog costs a fraction of a cent and per-call figures are impossible to compare by eye. Quote per 1,000 of whatever the offer actually bills for, which is `unit`.
 
-A **flat** offer bills per request, and publishes its maximum twice: `maxUsd` is what one request is billed, and `maxPer1kUsd` is that same maximum per 1,000 requests, with `pricing.failoverMaxPer1kUsd` as the twin of `failoverMaxUsd`. Quote `maxPer1kUsd` and label it `/1k req` - for example `$96.60/1k req`, not `$0.0966 per request`. Read the published field rather than multiplying: `0.0966 * 1000` is `96.60000000000001` in most languages, and 16 live catalog prices behave that way.
+A **flat** offer bills per request, and publishes its maximum twice: `maxUsd` is what one request is billed, and `maxPer1kUsd` is that same maximum per 1,000 requests, with `pricing.failoverMaxPer1kUsd` as the twin of `failoverMaxUsd`. Quote `maxPer1kUsd` and label it `/1k req` - for example (illustrative figures) `$23.40/1k req`, not `$0.0234 per request`. Read the published field rather than multiplying: `0.0234 * 1000` is `23.400000000000002` in most languages.
 
-A **linear** offer bills per `unit`, so `maxPer1kUsd` is the wrong figure to show: it is the per-request ceiling scaled to 1,000 calls, and it reads roughly two orders of magnitude above what a call costs. `linkedin.search_posts_full` bills `$0.00137` per result and caps at `$0.137` per request, so `maxPer1kUsd` is `137` for an endpoint where 1,000 posts cost `$1.37`. Quote the rate per 1,000 units instead, labelled with the unit - `$1.37/1k results` - and state the per-request ceiling beside it. There is no published per-1k-unit field, so compute it in whole millionths of a dollar, never in floats (`0.00137 * 1000` is `1.3699999999999999`):
+A **linear** offer bills per `unit`, so `maxPer1kUsd` is the wrong figure to show: it is the per-request ceiling scaled to 1,000 calls, and it reads roughly two orders of magnitude above what a call costs. An illustrative endpoint that bills `$0.00345` per result and caps at `$0.345` per request has a `maxPer1kUsd` of `345`, while 1,000 results cost `$3.45`. Quote the rate per 1,000 units instead, labelled with the unit - `$3.45/1k results` - and state the per-request ceiling beside it. There is no published per-1k-unit field, so compute it in whole millionths of a dollar, never in floats (`0.00345 * 1000` is `3.4499999999999997`):
 
 ```
 units  = ceil((maxUsd - baseUsd) / perUnitUsd)          // where the ceiling first applies
 per1k  = min(baseUsd + perUnitUsd * units, maxUsd) / units * 1000
 ```
 
-Divide at the ceiling rather than using `perUnitUsd * 1000`, because a bare per-unit rate drops `baseUsd`, which 44 of the 60 live metered SKUs charge before the first item. On `polymarket.markets` (`$0.111` base, `$0.00063` per result, capped at 24) the bare rate says `$0.63/1k results` and a real full call works out to `$5.25/1k results`.
+Divide at the ceiling rather than using `perUnitUsd * 1000`, because a bare per-unit rate drops `baseUsd`, which many metered SKUs charge before the first item. On an illustrative offer of `$0.10` base and `$0.001` per result, capped at `$0.125` (25 results), the bare rate says `$1.00/1k results` and a real full call works out to `$5.00/1k results`.
 
 Amounts that state what a specific call costs stay per call and are never scaled to 1,000: `quote_api`'s `maxCostUsd`/`minCostUsd`, the `costUsd` on a completed run, and your wallet balance. Report those exactly as returned.
 
