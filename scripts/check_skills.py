@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
@@ -59,11 +61,26 @@ def split_frontmatter(path: Path, content: str) -> tuple[str, str]:
     return "".join(lines[1:end]), "".join(lines[end + 1 :])
 
 
-def check_frontmatter(path: Path, content: str) -> None:
+def parse_frontmatter(path: Path, content: str) -> dict[str, object]:
+    """Parse frontmatter as skill installers do; an unquoted value holding ": " breaks them."""
     frontmatter, _ = split_frontmatter(path, content)
+    label = path.relative_to(ROOT)
+    try:
+        value = yaml.safe_load(frontmatter)
+    except yaml.YAMLError as error:
+        fail(f"{label} frontmatter is not valid YAML (quote values that contain ': '): {error}")
+    if not isinstance(value, dict):
+        fail(f"{label} frontmatter must be a YAML mapping")
+    return value
+
+
+def check_frontmatter(path: Path, content: str) -> None:
+    label = path.relative_to(ROOT)
+    frontmatter = parse_frontmatter(path, content)
     for key in ("name", "description"):
-        if not re.search(rf"(?m)^{key}:\s*\S", frontmatter):
-            fail(f"{path.relative_to(ROOT)} frontmatter is missing {key}")
+        value = frontmatter.get(key)
+        if not isinstance(value, str) or not value.strip():
+            fail(f"{label} frontmatter {key} must be a non-empty string")
 
 
 def manifest_skill_paths() -> list[Path]:
@@ -93,11 +110,6 @@ def manifest_skill_paths() -> list[Path]:
             fail(f"manifest-listed skill does not exist: {raw_path}/SKILL.md")
         paths.append(skill_file)
     return paths
-
-
-def frontmatter_value(frontmatter: str, key: str) -> str:
-    match = re.search(rf"(?m)^{key}:\s*(.+)$", frontmatter)
-    return match.group(1).strip() if match else ""
 
 
 def fetch(url: str) -> str:
@@ -151,13 +163,11 @@ def main() -> None:
             "update getanyapi-com/anyapi/src/lib/agentSkill.ts first, deploy it, then sync this file"
         )
 
-    external_frontmatter, _ = split_frontmatter(EXTERNAL_SKILL, external_content)
-    canonical_frontmatter, _ = split_frontmatter(
-        ROOT / "canonical" / "SKILL.md", canonical_content
-    )
+    external_frontmatter = parse_frontmatter(EXTERNAL_SKILL, external_content)
+    canonical_frontmatter = parse_frontmatter(ROOT / "canonical" / "SKILL.md", canonical_content)
     for key in TRIGGER_KEYS:
-        mine = frontmatter_value(external_frontmatter, key)
-        theirs = frontmatter_value(canonical_frontmatter, key)
+        mine = external_frontmatter.get(key)
+        theirs = canonical_frontmatter.get(key)
         if mine != theirs:
             fail(
                 f"skills/anyapi/SKILL.md frontmatter {key} differs from the live machine "
