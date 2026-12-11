@@ -12,7 +12,7 @@ metadata:
 
 # AnyAPI - agent onboarding
 
-AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 503 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
+AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 618 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
 
 **Setting AnyAPI up from a chat app with no shell (Grok, ChatGPT, Claude.ai)?** Follow https://getanyapi.com/agent-quickstart.md instead: it connects the MCP server and signs the person in.
 
@@ -90,7 +90,7 @@ The response returns `secret` (your `aa_live_...` trial key, shown once), `capUs
 
 Once the trial budget is spent, calls return HTTP 402 with error code `trial_cap_reached`. Continuing takes one human approval:
 
-- **With the CLI:** run `anyapi connect` (requires anyapi-cli >= 0.3.0). It starts an OAuth flow with a localhost callback and prints a single consent URL - hand that one URL to your human. They sign in or sign up, see a receipt of what you accomplished on the trial, set a spend limit, and approve; you keep working with no key to swap by hand. If your installed CLI predates `anyapi connect`, use the dashboard key path below instead.
+- **With the CLI:** run `anyapi connect`. From anyapi-cli 0.10.0 it uses the OAuth device flow: it prints an approval link and a user code, then waits by polling, with no localhost callback, so it works on remote and headless machines - hand that link (and the code, if the link does not open) to your human. They open it on any device, sign in or sign up, see a receipt of what you accomplished on the trial, set a spend limit, and approve; you keep working with no key to swap by hand. If your installed CLI is older, upgrade it or use the dashboard key path below instead.
 - **Raw REST or MCP (no shell):** the 402 response body carries an upgrade link - relay it to your human.
 
 ### Immediate account sign-in (cross-device)
@@ -143,7 +143,7 @@ Hosted OAuth is the primary connection. For non-OAuth clients, authenticate with
 
 - `list_apis` - browse APIs, optionally filtered by `category`. Returns identity, nested USD pricing, and `failover`; descriptions, lanes, health, and schemas are omitted.
 - `search_apis` - ranked search across name, slug, and description. Takes any non-empty combination of `query`, `category`, and `platform`, so a scope with no query is a complete search; optional `limit`. Adds descriptions and relevance to the list fields; lanes, health, and schemas are omitted.
-- `get_api` - full definition of one API, including nested USD pricing, anonymous lanes, normalized input/output JSON Schema, and nullable trailing-30-day latency p50/p95/p99 with its successful sample count. Args: `sku_id`.
+- `get_api` - full definition of one API, including nested USD pricing, the sources that serve it, normalized input/output JSON Schema, and nullable trailing-30-day latency p50/p95/p99 with its successful sample count. Args: `sku_id`.
 - `quote_api` - price a `run_api` call before running it. Free, no key required, nothing charged or executed; also validates your input against the schema. Args: `sku_id`, `input` (the same you would pass `run_api`). Returns `maxCostUsd`, `minCostUsd`, and the base/per-item breakdown.
 - `run_api` - execute an API. Args: `sku_id`, `input` (object matching the input schema). Ordinary APIs return `output`, `provider` ("AnyAPI"), `costUsd`, `items`, and `resultId`. A durable API waits briefly, then may return `requestId`, `status`, and a machine-actionable `nextAction`; follow it instead of repeating the paid call. A lookup already charged also returns `costUsd`, a keyless `collectUrl`, and a `note`. Supports the context-budget controls in section 4.
 - `get_request` - inspect/resume a durable request without repeating or re-paying for the provider dispatch. Args: `request_id`. Poll after `retryAfterSeconds` while queued/running.
@@ -203,7 +203,7 @@ On a bad `jq` expression you still get the full output plus a `jqError` field - 
 
 ## 5. Pricing
 
-Every price is in **USD**. Static discovery returns a nested `pricing` object. `pricing.from` is the complete published offer for the first customer-routable lane, and `pricing.failoverMaxUsd` is the published greatest fallback ceiling. A flat offer is `{model: "flat", unit: "request", maxUsd}`. A linear offer is `{model: "linear", unit, baseUsd, perUnitUsd, maxUsd}`, where `unit` names the billable result or submitted input. An offer may also carry `addons`: optional extras, each `{id, label, field, usd}`, that are charged flat ON TOP of `maxUsd` when the caller sets the named input `field` to true. They are off unless asked for, so `maxUsd` is the most a default request can cost and `maxUsd` plus the extras you switch on is the most yours can. Use these fields directly: do not select a different lane price or recompute the ceiling. Use `quote_api` when the exact price depends on the intended input. You are never billed in "credits".
+Every price is in **USD**. Static discovery returns a nested `pricing` object. `pricing.from` is the complete published offer for the first customer-routable lane, and `pricing.failoverMaxUsd` is the published greatest fallback ceiling. A flat offer is `{model: "flat", unit: "request", maxUsd}`. A linear offer is `{model: "linear", unit, baseUsd, perUnitUsd, maxUsd}`, where `unit` names the billable result or submitted input. An offer may also carry `addons`: extras, each `{id, label, field, usd}`, charged flat ON TOP of `maxUsd`. One with a `field` is charged when the caller sets that input to true and is off unless asked for. One whose `field` is empty is part of every request on that offer and charged only when the answer carries what its label names. So `maxUsd` plus the extras whose `field` is empty is the most a default request can cost, and adding the extras you switch on gives the most yours can. Use these fields directly: do not select a different lane price or recompute the ceiling. Use `quote_api` when the exact price depends on the intended input. You are never billed in "credits".
 
 **Quoting a price to a person.** **Per 1,000 is the standard AnyAPI quotes customers in**, because most of the catalog costs a fraction of a cent and per-call figures are impossible to compare by eye. Quote per 1,000 of whatever the offer actually bills for, which is `unit`.
 
