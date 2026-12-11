@@ -18,7 +18,7 @@ Build workflow, either language:
 2. Mint a **dedicated key for this app**: a dashboard key for anything that ships, or a free trial key via self-signup for a quick prototype. Store it only in the `ANYAPI_API_KEY` environment variable. Never hardcode it and never commit it.
 3. Read the SKU input schema (`anyapi describe <sku>`, `GET https://api.getanyapi.com/v1/apis/{sku}`, or the SDK's typed method signature) and mirror it in your form or job.
 4. Write the call site against the typed SDK method.
-5. Handle HTTP 402 `trial_cap_reached` (the trial budget is spent) by surfacing the upgrade link from the error body to the human; anything that ships should run on a dashboard key.
+5. Handle HTTP 402 `trial_cap_reached` (the trial budget is spent) by surfacing the upgrade link from the error body to the human; anything that ships should run on a dashboard key. Handle HTTP 402 `insufficient_balance` (the wallet is empty) by sending the human https://getanyapi.com/dashboard/billing?amount=<usd> with a whole-dollar amount: they sign in, the top-up form opens on that amount, and they click Pay. Retrying before they do will not help.
 6. Smoke-test one cheap call and verify the response shape, `provider: "AnyAPI"`, and `costUsd`.
 
 TypeScript SDK example (`new AnyAPI()` reads `ANYAPI_API_KEY` from the environment):
