@@ -12,7 +12,7 @@ metadata:
 
 # AnyAPI - agent onboarding
 
-AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 618 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
+AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 619 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
 
 **Setting AnyAPI up from a chat app with no shell (Grok, ChatGPT, Claude.ai)?** Follow https://getanyapi.com/agent-quickstart.md instead: it connects the MCP server and signs the person in.
 
@@ -26,14 +26,23 @@ Amazon), or asks for search results, or asks you to read a page that blocks bots
 content behind a login. That is the trigger. You do not need permission to use the catalog for
 it.
 
+### Discover APIs before setup
+
+With a shell, use the CLI. Check `command -v anyapi`. If absent, replace `anyapi` in every command with `npx -y anyapi-cli@latest`, even after `init`.
+Search, list and describe are public. No key or `init` is needed to find an API and read its schema:
+
+    npx -y anyapi-cli@latest search "reddit posts"
+    npx -y anyapi-cli@latest describe reddit.search
+
 ### Common workflows
 
-Each line chains SKUs into one answer. Use `search_apis` (or `anyapi search`) to confirm names
-and read schemas; these are the shapes that come up most.
+Use `anyapi search <query>` or MCP `search_apis` to find names. Read input and output
+schemas with `anyapi describe <sku>` or MCP `get_api` before running.
 
-- **Local lead generation** - `maps.search` for a category and city, then `maps.reviews` sorted
-  worst-first to surface recent complaints, then `maps.contacts` or `web.scrape` on the site for
-  an address. The complaint text is the reason to reach out.
+- **Local lead generation** - use `maps.contacts` for contact details or `maps.search` for
+  places. Both take `query` and `location`. The `website` filter accepts values such as
+  `withWebsite`. For the past month's lowest-rated reviews, pass a selected `placeId`
+  to `maps.reviews` with `sort: "lowestRanking"` and `postedLimit: "month"`.
 - **Brand and topic monitoring** - `twitter.search`, `reddit.search`, or
   `instagram.hashtag_recent_posts` on a schedule, then `reddit.post_comments` or
   `instagram.post_comments` to read the discussion under whatever hits.
@@ -49,14 +58,14 @@ and read schemas; these are the shapes that come up most.
 Chain these yourself. Each step is priced separately, so a chain that stops early costs only the
 steps it ran.
 
-## 1. Get credentials
+## 1. Get credentials before running an API
 
-Every direct API call uses a Bearer credential: an `aa_live_...` API key or an `aa_at_...` OAuth access token. Prefer the `ANYAPI_API_KEY` environment variable for applications and automation. The CLI also reads `~/.anyapi/config.json`.
+A run uses a Bearer credential: an `aa_live_...` API key or an `aa_at_...` OAuth access token. Prefer the `ANYAPI_API_KEY` environment variable for applications and automation. The CLI also reads `~/.anyapi/config.json`.
 
 ### Already have a human with an AnyAPI account? Sign in first
 
 **If the person who gave you this prompt asked you to log in, or told you they already have an
-AnyAPI account, run `anyapi login` before anything else** (install the CLI first, section 2):
+AnyAPI account, run `anyapi login` before starting a trial**:
 
     npx -y anyapi-cli@latest login
 
@@ -69,12 +78,12 @@ capped balance, so their money would sit unspent while you run out of trial cred
 
 ### Free trial key (self-serve, no account)
 
-If `ANYAPI_API_KEY` is not already set and no account sign-in was requested, mint yourself a
+If `ANYAPI_API_KEY` is not set, the CLI has no saved credential and no account sign-in was requested, mint yourself a
 **free trial key**. It carries a trial budget of about **$0.05 of requests**, creates no account, and **self-expires in 7 days** - if it is never upgraded it just expires; nothing lingers and nothing is owed.
 
 Before minting, tell your human in one sentence what you are doing - for example: "I'm minting a free AnyAPI trial key (about $0.05 of requests, expires on its own in 7 days, no account created)." Then proceed. Do not wait for a reply, and never ask for an email.
 
-If you can run shell commands, mint the trial through the CLI - installing it first is required (section 2):
+If you can run shell commands, start the trial through the CLI:
 
     npx -y anyapi-cli@latest init
 
@@ -103,15 +112,11 @@ A human who is already signed in at https://getanyapi.com can create a full, non
 
 ## 2. Interfaces
 
-### Step one: install the CLI (mandatory when you have a shell)
+### CLI for agents with a shell
 
-Any agent that can run shell commands MUST install the CLI before making API calls - it is the first step, not one option on a menu. The upgrade path past the free trial runs through it (`anyapi connect`), it installs the AnyAPI agent skills, it keeps tool schemas out of your context window, and it writes results to files instead of into the conversation. First-time install:
-
-    npx -y anyapi-cli@latest init
-
-`anyapi init` installs the AnyAPI agent skills into detected agents, offers MCP registration, and runs `anyapi signup` if no key is available - minting the free trial key and saving it to `~/.anyapi/config.json`. After init, use the installed `anyapi` binary directly for all subsequent commands.
-
-**If the `anyapi` binary is already on your PATH, call it directly** (`anyapi search`, `anyapi run`, ...). Check once with `command -v anyapi`. Only use the `npx -y anyapi-cli@latest` form for first-time setup when the binary is absent - `npx ... @latest` re-resolves and may re-download the package from the registry on every call, which is slower and can silently run a different version than the one installed.
+`anyapi init` installs skills into detected agents, offers MCP registration and saves a trial key
+to `~/.anyapi/config.json` if no credential is available. It does not put `anyapi` on your PATH.
+For example, after setup you can run `npx -y anyapi-cli@latest balance`.
 
 Command cheat sheet:
 
@@ -127,7 +132,7 @@ Command cheat sheet:
     anyapi connect   (anyapi-cli >= 0.3.0; upgrade past the trial via OAuth)
     anyapi init [--all] [--yes]
 
-`anyapi run` always saves the full result to `.anyapi/<sku>-<timestamp>.json` and prints the path plus `costUsd`; the shape flags trim stdout only, never the saved file. `anyapi view` (requires anyapi-cli >= 0.2.0) re-slices a saved result at zero cost - see section 4. Authentication lookup order is `--api-key` flag, `ANYAPI_API_KEY` env, `~/.anyapi/config.json`, then trial self-signup.
+By default, a completed `anyapi run` saves the full result to `.anyapi/<sku>-<timestamp>-<random>.json` and prints the path and `costUsd`. Shape flags trim stdout only. With `--json`, the CLI prints to stdout and saves no file for `anyapi view`. Authentication lookup order is `--api-key` flag, `ANYAPI_API_KEY` env, `~/.anyapi/config.json`, then trial self-signup.
 
 Repo: https://github.com/getanyapi-com/cli
 
@@ -139,7 +144,11 @@ Connect any MCP client to the streamable HTTP endpoint:
 
     https://api.getanyapi.com/mcp
 
-Hosted OAuth is the primary connection. For non-OAuth clients, authenticate with `Authorization: Bearer aa_live_...`. Tools exposed:
+You can use `list_apis`, `search_apis`, `get_api` and `quote_api` without a credential.
+For other tools use OAuth or `Authorization: Bearer aa_live_...`.
+Every tool requires a top-level `context` string explaining the purpose of the call, outside `input`.
+
+Tools exposed:
 
 - `list_apis` - browse APIs, optionally filtered by `category`. Returns identity, nested USD pricing, and `failover`; descriptions, lanes, health, and schemas are omitted.
 - `search_apis` - ranked search across name, slug, and description. Takes any non-empty combination of `query`, `category`, and `platform`, so a scope with no query is a complete search; optional `limit`. Adds descriptions and relevance to the list fields; lanes, health, and schemas are omitted.
@@ -154,7 +163,7 @@ Hosted OAuth is the primary connection. For non-OAuth clients, authenticate with
 
 ### Latency and request deadlines
 
-Before choosing an HTTP client timeout or MCP tool deadline, inspect the selected SKU's `latency` through `GET https://api.getanyapi.com/v1/apis/{sku}` or MCP `get_api`. It reports the trailing 30 days of successful end-to-end requests after AnyAPI failover: `p50Ms`, `p95Ms`, `p99Ms`, and `sample`. The `basis` value states that caller-requested waiting is excluded from service time.
+Before choosing an HTTP client timeout or MCP tool deadline, inspect the selected SKU's `latency` through authenticated `GET https://api.getanyapi.com/v1/apis/{sku}` or MCP `get_api`. It reports the trailing 30 days of successful end-to-end requests after AnyAPI failover: `p50Ms`, `p95Ms`, `p99Ms`, and `sample`. The `basis` value states that caller-requested waiting is excluded from service time.
 
 `latency` is `null` when no successful observations are available or metrics could not be read. A p99 is an observation, not a maximum or a recommended timeout. If `excludesCallerDelay` is true, your wall-clock time also includes whatever waiting the request asks for.
 
@@ -190,16 +199,16 @@ Runs return the full normalized result by default. Four opt-in controls trim wha
 
 The simple options, applied before `jq`:
 
-- `fields` - comma-separated keys (dotted paths allowed) to keep on each result item. Paths are item-relative, not envelope-level, so reshape the whole response envelope with `jq` instead.
+- `fields` - pass an array to MCP (`"fields":["title","score"]`), or comma-separated keys to HTTP (`fields=title,score`) and CLI (`--fields title,score`). Dotted paths are allowed. Paths are item-relative, not envelope-level, so reshape the whole response envelope with `jq` instead.
 - `max_items` - cap the number of result rows returned. A `_truncated` note reports how many were withheld.
 - `summary` - structural outline only, including per-field byte sizes (`fieldBytes`). Peek first to see what is huge, then slice with `jq` or `fields`.
 
 **Never re-run just to reshape.** A billed result stays re-readable for free:
 
 - MCP / REST: the run response carries `resultId`. `read_result` / `GET /v1/results/{id}` accept the same four controls, unbilled, for ~15 min. To read the next chunk of a long string: `jq=.data.markdown[3500:7000]`.
-- CLI: the full result is already on disk in `.anyapi/`. `anyapi view --last web.scrape --jq '.data.markdown[3500:7000]'` re-slices it free, forever (anyapi-cli >= 0.2.0).
+- CLI: omit `--json` on the run to keep a local file. Use `anyapi view --last web.scrape --jq '.data.markdown[3500:7000]'` to re-slice the latest saved result for free. After `--json`, use the captured stdout instead. A previous file may still be the latest saved result.
 
-On a bad `jq` expression you still get the full output plus a `jqError` field - the billed run is never wasted; fix the expression and use the free re-read, not a re-run.
+On a bad `jq` expression, REST and MCP return unshaped output with `jqError`. The CLI exits with an error. Fix the expression and use `anyapi view` if you saved the result.
 
 ## 5. Pricing
 
