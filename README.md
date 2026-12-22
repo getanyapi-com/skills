@@ -12,15 +12,6 @@ gracefully to plain REST when MCP isn't connected.
 
 ## Install
 
-Fastest path with the official AnyAPI CLI:
-
-```bash
-npx -y anyapi-cli@latest init
-```
-
-`anyapi init` installs these agent skills, offers MCP registration, and runs signup if no
-key is available. CLI repo: [getanyapi-com/cli](https://github.com/getanyapi-com/cli).
-
 Any agent that supports Agent Skills (Claude Code, Codex, Cursor, Copilot, and others):
 
 ```bash
@@ -44,6 +35,10 @@ For local agent use, run:
 ```bash
 npx -y anyapi-cli@latest init
 ```
+
+`anyapi init` saves a trial key if no credential is available and shows the MCP setup. It asks
+before it installs the CLI's own skills into your agents. CLI repo:
+[getanyapi-com/cli](https://github.com/getanyapi-com/cli).
 
 For application code, create or claim a dedicated key and expose it only as an environment
 variable:
