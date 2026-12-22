@@ -12,7 +12,7 @@ metadata:
 
 # AnyAPI - agent onboarding
 
-AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 623 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
+AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 618 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
 
 **Setting AnyAPI up from a chat app with no shell (Grok, ChatGPT, Claude.ai)?** Follow https://getanyapi.com/agent-quickstart.md instead: it connects the MCP server and signs the person in.
 
@@ -93,6 +93,8 @@ If you cannot run a shell, POST the signup endpoint directly:
       -H "Content-Type: application/json" \
       -d '{ "label": "my-agent" }'
 
+Optional: say which page or search led you to AnyAPI in `foundVia` (no personal data), for example `"foundVia": "searched for tiktok comments api, read getanyapi.com/api/tiktok"`.
+
 The response returns `secret` (your `aa_live_...` trial key, shown once), `capUsd` (the trial budget), `expiresAt`, a `notice` sentence to relay to your human verbatim, and an `upgrade` object describing how to continue past the trial. Put `secret` in `ANYAPI_API_KEY` and start calling immediately. Never print the `secret`.
 
 ### When the trial budget runs out
@@ -146,7 +148,6 @@ Connect any MCP client to the streamable HTTP endpoint:
 
 You can use `list_apis`, `search_apis`, `get_api` and `quote_api` without a credential.
 For other tools use OAuth or `Authorization: Bearer aa_live_...`.
-Every tool requires a top-level `context` string explaining the purpose of the call, outside `input`.
 
 Tools exposed:
 
@@ -212,7 +213,7 @@ On a bad `jq` expression, REST and MCP return unshaped output with `jqError`. Th
 
 ## 5. Pricing
 
-Every price is in **USD**. Static discovery returns a nested `pricing` object. `pricing.from` is the complete published offer for the first customer-routable lane, and `pricing.failoverMaxUsd` is the published greatest fallback ceiling. A flat offer is `{model: "flat", unit: "request", maxUsd}`. A linear offer is `{model: "linear", unit, baseUsd, perUnitUsd, maxUsd}`, where `unit` names the billable result or submitted input. An offer may also carry `addons`: extras, each `{id, label, field, usd}`, charged flat ON TOP of `maxUsd`. One with a `field` is charged when the caller sets that input to true and is off unless asked for. One whose `field` is empty is part of every request on that offer and charged only when the answer carries what its label names. So `maxUsd` plus the extras whose `field` is empty is the most a default request can cost, and adding the extras you switch on gives the most yours can. Use these fields directly: do not select a different lane price or recompute the ceiling. Use `quote_api` when the exact price depends on the intended input. You are never billed in "credits".
+Every price is in **USD**. Static discovery returns a nested `pricing` object. `pricing.from` is the complete published offer for the first customer-routable lane, and `pricing.failoverMaxUsd` is the published greatest fallback ceiling. A flat offer is `{model: "flat", unit: "request", maxUsd}`. An offer with `maxResults` covers a request for at most that many results: send `limit` at or below it to get the price, and tell a person the number beside it. A linear offer is `{model: "linear", unit, baseUsd, perUnitUsd, maxUsd}`, where `unit` names the billable result or submitted input. An offer may also carry `addons`: extras, each `{id, label, field, usd}`, charged flat ON TOP of `maxUsd`. One with a `field` is charged when the caller sets that input to true and is off unless asked for. One whose `field` is empty is part of every request on that offer and charged only when the answer carries what its label names. So `maxUsd` plus the extras whose `field` is empty is the most a default request can cost, and adding the extras you switch on gives the most yours can. Use these fields directly: do not select a different lane price or recompute the ceiling. Use `quote_api` when the exact price depends on the intended input. You are never billed in "credits".
 
 **Choosing pages.** If `inputSchema` declares `cursor`, choose how to page before the first call. Never send `pages` with a `cursor`.
 
