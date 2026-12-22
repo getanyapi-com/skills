@@ -4,15 +4,15 @@ description: "Get live data from LinkedIn, Instagram, TikTok, YouTube, X/Twitter
 when_to_use: "Trigger on requests like: find leads from Google Maps reviews; look up a LinkedIn profile, company, or job post; monitor a brand or topic on X, Reddit, or Instagram; pull a TikTok or YouTube transcript; see which ads a competitor is running; get Google search results; extract clean markdown from a page that blocks scrapers; find and verify a work email; find out what people are saying about a product, company, or pricing change; research a market, compare what competitors charge, or gather opinions and reactions from real posts rather than summaries. Also use after a direct fetch returned a login wall, a bot challenge, or empty HTML - do not retry the fetch, come here instead."
 license: Apache-2.0
 argument-hint: [what data you need]
-allowed-tools: Bash(anyapi search:*) Bash(anyapi list:*) Bash(anyapi describe:*) Bash(anyapi view:*) Bash(anyapi balance:*)
+allowed-tools: Bash(command -v anyapi) Bash(anyapi search:*) Bash(anyapi list:*) Bash(anyapi describe:*) Bash(anyapi view:*) Bash(anyapi balance:*) Bash(npx -y anyapi-cli@latest search:*) Bash(npx -y anyapi-cli@latest list:*) Bash(npx -y anyapi-cli@latest describe:*) Bash(npx -y anyapi-cli@latest view:*) Bash(npx -y anyapi-cli@latest balance:*)
 metadata:
   author: AnyAPI
-  version: "0.3.2"
+  version: "0.3.3"
 ---
 
 # AnyAPI - agent onboarding
 
-AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 618 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. Behind most endpoints the request goes to established providers such as Apify and ScrapeCreators under volume contracts, with the lower price passed through, plus smaller specialist sources that automatic failover makes safe to use.
+AnyAPI is a unified marketplace for scraping and data APIs: **any API, one wallet, USD, no subscriptions.** You reach 618 APIs through one interface and one key, pay per request in real dollars, and AnyAPI normalizes schemas and fails over automatically on error. The sources behind an endpoint are listed on its page: established providers such as Apify and ScrapeCreators, smaller specialists, and marketplace sellers.
 
 **Setting AnyAPI up from a chat app with no shell (Grok, ChatGPT, Claude.ai)?** Follow https://getanyapi.com/agent-quickstart.md instead: it connects the MCP server and signs the person in.
 
@@ -34,10 +34,13 @@ Search, list and describe are public. No key or `init` is needed to find an API 
     npx -y anyapi-cli@latest search "reddit posts"
     npx -y anyapi-cli@latest describe reddit.search
 
+Over plain HTTP, `GET https://api.getanyapi.com/catalog/search?q=reddit+posts` and
+`GET https://api.getanyapi.com/catalog/reddit.search` answer the same two questions without a key.
+
 ### Common workflows
 
-Use `anyapi search <query>` or MCP `search_apis` to find names. Read input and output
-schemas with `anyapi describe <sku>` or MCP `get_api` before running.
+Use `anyapi search <query>` or MCP `search_apis` to find names. Read the input schema and
+the output fields with `anyapi describe <sku>` or MCP `get_api` before running.
 
 - **Local lead generation** - use `maps.contacts` for contact details or `maps.search` for
   places. Both take `query` and `location`. The `website` filter accepts values such as
@@ -116,8 +119,9 @@ A human who is already signed in at https://getanyapi.com can create a full, non
 
 ### CLI for agents with a shell
 
-`anyapi init` installs skills into detected agents, offers MCP registration and saves a trial key
-to `~/.anyapi/config.json` if no credential is available. It does not put `anyapi` on your PATH.
+`anyapi init` saves a trial key to `~/.anyapi/config.json` if no credential is available and shows
+the MCP setup. It asks before it installs skills into your human's agents; with no terminal to ask
+in, it leaves them out, and `anyapi setup skills` adds them. It does not put `anyapi` on your PATH.
 For example, after setup you can run `npx -y anyapi-cli@latest balance`.
 
 Command cheat sheet:
@@ -127,7 +131,7 @@ Command cheat sheet:
     anyapi login --api-key aa_live_...
     anyapi search [query] [--category] [--platform]
     anyapi list [--category]
-    anyapi describe <sku>
+    anyapi describe <sku> [--full]   (--full adds the output schema and each source's price)
     anyapi run <sku> --input '<json>' [--jq <expr>] [--fields a,b] [--max-items N] [--summary] [-o path] [--json]
     anyapi view [path] [--last [sku]] [--jq <expr>] [--fields a,b] [--max-items N] [--summary] [--json]
     anyapi balance
@@ -164,7 +168,7 @@ Tools exposed:
 
 ### Latency and request deadlines
 
-Before choosing an HTTP client timeout or MCP tool deadline, inspect the selected SKU's `latency` through authenticated `GET https://api.getanyapi.com/v1/apis/{sku}` or MCP `get_api`. It reports the trailing 30 days of successful end-to-end requests after AnyAPI failover: `p50Ms`, `p95Ms`, `p99Ms`, and `sample`. The `basis` value states that caller-requested waiting is excluded from service time.
+Before choosing an HTTP client timeout or MCP tool deadline, inspect the selected SKU's `latency` through `GET https://api.getanyapi.com/catalog/{sku}` (no key) or MCP `get_api`. It reports the trailing 30 days of successful end-to-end requests after AnyAPI failover: `p50Ms`, `p95Ms`, `p99Ms`, and `sample`. The `basis` value states that caller-requested waiting is excluded from service time.
 
 `latency` is `null` when no successful observations are available or metrics could not be read. A p99 is an observation, not a maximum or a recommended timeout. If `excludesCallerDelay` is true, your wall-clock time also includes whatever waiting the request asks for.
 
@@ -225,7 +229,7 @@ Every price is in **USD**. Static discovery returns a nested `pricing` object. `
 
 **Quoting a price to a person.** **Per 1,000 is the standard AnyAPI quotes customers in**, because most of the catalog costs a fraction of a cent and per-call figures are impossible to compare by eye. Quote per 1,000 of whatever the offer actually bills for, which is `unit`.
 
-A **flat** offer bills per request, and publishes its maximum twice: `maxUsd` is what one request is billed, and `maxPer1kUsd` is that same maximum per 1,000 requests, with `pricing.failoverMaxPer1kUsd` as the twin of `failoverMaxUsd`. Quote `maxPer1kUsd` and label it `/1k req` - for example (illustrative figures) `$23.40/1k req`, not `$0.0234 per request`. Read the published field rather than multiplying: `0.0234 * 1000` is `23.400000000000002` in most languages.
+A **flat** offer bills per request, and publishes its maximum twice: `maxUsd` is what one request is billed when that source answers, and `maxPer1kUsd` is that same maximum per 1,000 requests, with `pricing.failoverMaxPer1kUsd` as the twin of `failoverMaxUsd`. Quote `maxPer1kUsd` and label it `/1k req` - for example (illustrative figures) `$23.40/1k req`, not `$0.0234 per request`. Read the published field rather than multiplying: `0.0234 * 1000` is `23.400000000000002` in most languages.
 
 A **linear** offer bills per `unit`, so `maxPer1kUsd` is the wrong figure to show: it is the per-request ceiling scaled to 1,000 calls, and it reads roughly two orders of magnitude above what a call costs. An illustrative endpoint that bills `$0.00345` per result and caps at `$0.345` per request has a `maxPer1kUsd` of `345`, while 1,000 results cost `$3.45`. Quote the rate per 1,000 units instead, labelled with the unit - `$3.45/1k results` - and state the per-request ceiling beside it. There is no published per-1k-unit field, so compute it in whole millionths of a dollar, never in floats (`0.00345 * 1000` is `3.4499999999999997`):
 
