@@ -169,7 +169,7 @@ For other tools use OAuth or `Authorization: Bearer aa_live_...`.
 
 Tools exposed:
 
-- `list_apis` - browse APIs, optionally filtered by `category`. Returns identity, nested USD pricing, and `failover`; descriptions, lanes, health, and schemas are omitted.
+- `list_apis` - browse APIs, optionally filtered by `category`. Returns identity, nested USD pricing, `resultsPerRequest`, and `failover`; descriptions, lanes, health, and schemas are omitted.
 - `search_apis` - ranked search across name, slug, and description. Takes any non-empty combination of `query`, `category`, and `platform`, so a scope with no query is a complete search; optional `limit`. Adds descriptions and relevance to the list fields; lanes, health, and schemas are omitted.
 - `get_api` - full definition of one API, including nested USD pricing, the sources that serve it, normalized input/output JSON Schema, and nullable trailing-30-day latency p50/p95/p99 with its successful sample count. Args: `sku_id`.
 - `quote_api` - price a `run_api` call before running it. Free, no key required, nothing charged or executed; also validates your input against the schema. Args: `sku_id`, `input` (the same you would pass `run_api`). Returns `maxCostUsd`, `minCostUsd`, and the base/per-item breakdown.
@@ -186,7 +186,7 @@ Before choosing an HTTP client timeout or MCP tool deadline, inspect the selecte
 
 `latency` is `null` when no successful observations are available or metrics could not be read. A p99 is an observation, not a maximum or a recommended timeout. If `excludesCallerDelay` is true, your wall-clock time also includes whatever waiting the request asks for.
 
-You can also ask routing to favour a faster source instead of only reading the numbers. Every SKU accepts an optional `preferLatencyUnderMs` in the request body: sources whose published 30-day median is under your target serve first, the cheapest of those wins, and a request is never refused for being slow. Omit it and routing is unchanged, with the cheapest source serving. **Send it and you may pay more** - when the cheapest source misses your target, a faster and dearer one serves and you are charged its price. Call `quote_api` with and without the field to see that difference before you spend anything. It does nothing on a SKU with one source or with sources we have not timed, and on a paginated walk it applies to the first page only.
+You can also ask routing to favour a faster source instead of only reading the numbers. Every SKU accepts an optional `preferLatencyUnderMs` in the request body: sources whose published 30-day median is under your target serve first, the cheapest of those wins, and a request is never refused for being slow. Omit it and routing is unchanged, with the cheapest source usually serving. **Send it and you may pay more** - when the cheapest source misses your target, a faster and dearer one serves and you are charged its price. Call `quote_api` with and without the field to see that difference before you spend anything. It does nothing on a SKU with one source or with sources we have not timed, and on a paginated walk it applies to the first page only.
 
 ### Sources and cost
 
@@ -232,6 +232,8 @@ On a bad `jq` expression, REST and MCP return unshaped output with `jqError`. Th
 ## 5. Pricing
 
 Every price is in **USD**. Static discovery returns a nested `pricing` object. `pricing.from` is the complete published offer for the first customer-routable lane, and `pricing.failoverMaxUsd` is the published greatest fallback ceiling. A flat offer is `{model: "flat", unit: "request", maxUsd}`. An offer with `maxResults` covers a request for at most that many results: send `limit` at or below it to get the price, and tell a person the number beside it. A linear offer is `{model: "linear", unit, baseUsd, perUnitUsd, maxUsd}`, where `unit` names the billable result or submitted input. An offer may also carry `addons`: extras, each `{id, label, field, usd}`, charged flat ON TOP of `maxUsd`. One with a `field` is charged when the caller sets that input to true and is off unless asked for. One whose `field` is empty is part of every request on that offer and charged only when the answer carries what its label names. So `maxUsd` plus the extras whose `field` is empty is the most a default request can cost, and adding the extras you switch on gives the most yours can. Use these fields directly: do not select a different lane price or recompute the ceiling. Use `quote_api` when the exact price depends on the intended input. You are never billed in "credits".
+
+**Results per request.** `resultsPerRequest` says how many results one request, which is one page, returns: `{usualMin, usualMax}` is what answers usually hold (equal where the count is steady), and `{max}` means your input sets the number, up to that many. Use it to compare flat prices per result. It is absent when the count is not known, and it is an observation, not a promise: a request can return fewer or none.
 
 **Choosing pages.** If `inputSchema` declares `cursor`, choose how to page before the first call. Never send `pages` with a `cursor`.
 
